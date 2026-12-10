@@ -17,6 +17,8 @@ export type ModuleMeta = {
   statuses: string[]
   actions: string[]
   actionTargets: Record<string, string>
+  /** 触发「实际签发/生效」的动作名：重复执行时保持同一签发状态与签发标识。 */
+  issueAction?: string
   hold?: { action: string; source: string; match_field: string; source_status: string; message: string } | null
   metrics: string[]
 }

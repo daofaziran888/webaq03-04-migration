@@ -130,6 +130,7 @@ export const MODULES: ModuleMeta[] = [
     fields: ["报告编号", "委托单位", "签发日期", "登记编号", "负责人", "生效版本", "附注"],
     statuses: ["草稿", "待确认", "已确认", "已撤回"],
     actions: ["签发报告", "提交确认", "撤回记录"],
+    issueAction: "签发报告",
     hold: null,
     actionTargets: {"签发报告": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"},
     metrics: ["报告总数", "待确认报告", "已确认报告"],

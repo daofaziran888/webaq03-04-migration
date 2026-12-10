@@ -60,6 +60,15 @@
             >
               {{ action }}
             </button>
+            <button
+              v-if="meta.key === 'report'"
+              class="link collect-link"
+              type="button"
+              :data-testid="`action-${row.id}-领取归档`"
+              @click="collectRow(row)"
+            >
+              领取归档
+            </button>
           </td>
         </tr>
         <tr v-if="!rows.length">
@@ -69,6 +78,9 @@
         </tr>
       </tbody>
     </table></div>
+
+    <!-- 迁移协同：检测报告的归档领取（report 与 archive 工作台都展示） -->
+    <ReportArchivePanel v-if="meta.key === 'report' || meta.key === 'archive'" :scope="meta.key === 'archive' ? 'archive' : 'report'" />
 
     <div v-if="showCreate" class="modal-backdrop" data-testid="create-modal">
       <form class="modal" @submit.prevent="submitCreate">
@@ -88,6 +100,7 @@
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
+      <span v-if="noticeMessage" class="notice-text" data-testid="action-notice">{{ noticeMessage }}</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
     </footer>
 
@@ -173,7 +186,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 import {
   createEntry,
@@ -182,7 +195,9 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/local-service'
+import { subscribeStore } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import { collectReport } from '@/domain/archive-receipt'
 import {
   type CrossFlowAction,
   type CrossFlowResult,
@@ -190,12 +205,14 @@ import {
   getCrossFlowActions,
   runAllChecks,
 } from '@/domain/cross-module'
+import ReportArchivePanel from '@/components/ReportArchivePanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
+const noticeMessage = ref('')
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
@@ -279,12 +296,32 @@ async function submitCreate() {
 
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
+  noticeMessage.value = ''
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
+    if (result.message) noticeMessage.value = result.message
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
+  }
+}
+
+async function collectRow(row: EntryRow) {
+  errorMessage.value = ''
+  noticeMessage.value = ''
+  const reportNo = String(row['报告编号'] ?? '').trim()
+  try {
+    const result = collectReport(reportNo, '档案员（报告工作台行内领取）')
+    if (!result.ok) {
+      // 被规则拒绝（未签发/已撤回等）时保留原因，且不触发会清空提示的列表重载。
+      errorMessage.value = result.message
+      return
+    }
+    noticeMessage.value = result.message
+    await reload()
+  } catch (error) {
+    errorMessage.value = error instanceof Error ? error.message : '归档领取失败'
   }
 }
 
@@ -302,5 +339,18 @@ async function reload() {
   }
 }
 
-onMounted(reload)
+let unsubscribeStore: (() => void) | null = null
+
+onMounted(() => {
+  void reload()
+  // 旧入口（/report）与新入口（/labdesk/report）同源共享 localStorage：
+  // 任一入口签发/领取/撤回后，本工作台自动重读，停留在准确的最新待办上。
+  unsubscribeStore = subscribeStore(() => {
+    void reload()
+  })
+})
+
+onUnmounted(() => {
+  unsubscribeStore?.()
+})
 </script>

@@ -1,7 +1,8 @@
 import { MODULE_BY_KEY } from '@/data/modules'
-import { allRows, listRows, resetRows, saveRows } from '@/data/local-store'
+import { allRows, listRows, readStorage, resetRows, saveRows } from '@/data/local-store'
 import type { ActionResult, EntryRow, ModuleMeta, OverviewResult, PageResult } from '@/data/types'
 import { domainFor } from '@/domain'
+import { issuanceKeyOf, newIssuanceId } from '@/domain/archive-receipt'
 
 // 会写进数据的「往回走」动作：命中就把这条记录标成异常态，看板上能一眼看出来。
 const NEGATIVE_ACTIONS = ['撤回', '撤销', '作废', '拒绝', '驳回', '停用', '忽略', '下线', '回滚']
@@ -35,7 +36,8 @@ export function createEntry(key: string, values: Record<string, string>): Action
   if (missing.length) {
     return { ok: false, message: `缺少必填字段：${missing.join('、')}` }
   }
-  const rows = listRows(key)
+  // 以最新落盘数据计算 id 并追加，避免旧标签页缓存把其它入口新建的记录覆盖掉。
+  const rows = readStorage()[key] ?? []
   const id = Math.max(0, ...rows.map((row) => Number(row.id) || 0)) + 1
   const entry: EntryRow = {
     id,
@@ -54,25 +56,57 @@ export function runAction(key: string, id: number, action: string): ActionResult
   if (!target) {
     return { ok: false, message: `${meta.entity}没有登记「${action}」这个动作` }
   }
-  const rows = listRows(key)
+  // 每次动作都重新读盘：切换期间旧页面可能持有上一次打开时的快照，
+  // 必须以另一入口刚写入的最新状态为准，不能用陈旧缓存覆盖。
+  const rows = readStorage()[key] ?? []
   const index = rows.findIndex((row) => Number(row.id) === id)
   if (index < 0) {
     return { ok: false, message: `没有找到编号为 ${id} 的${meta.entity}` }
   }
+  const current = rows[index]
   const hold = meta.hold
   if (hold && action === hold.action) {
-    const link = rows[index][hold.match_field]
-    if (!link || listRows(hold.source).some(row => row[hold.match_field] === link && row.status === hold.source_status)) {
+    const link = current[hold.match_field]
+    const sourceRows = readStorage()[hold.source] ?? []
+    if (!link || sourceRows.some(row => row[hold.match_field] === link && row.status === hold.source_status)) {
       return { ok: false, message: hold.message }
     }
   }
+
+  // 幂等：记录已经处于动作目标状态时，不重复流转、不制造第二份签发状态。
+  // 典型场景：报告员在旧页面重复点击「签发报告」，或切换后重试未完成的操作。
+  if (String(current.status) === target) {
+    if (meta.issueAction === action && target === '已确认') {
+      const issuanceId = String(current.issuanceId ?? issuanceKeyOf(current))
+      return {
+        ok: true,
+        message: `${meta.entity}「${String(current[meta.fields[0]] ?? id)}」已完成签发（签发标识 ${issuanceId}，当前状态「${target}」），重复操作未生成新的签发状态`,
+      }
+    }
+    if (action.startsWith('撤回') && target === '已撤回') {
+      return { ok: true, message: `${meta.entity}「${String(current[meta.fields[0]] ?? id)}」已是「${target}」状态，无需重复撤回` }
+    }
+    return { ok: true, message: `${meta.entity}当前已是「${target}」状态，「${action}」无需重复办理` }
+  }
+
   const lastStatus = meta.statuses[meta.statuses.length - 1]
   const updated: EntryRow = {
-    ...rows[index],
+    ...current,
     status: target,
     pending: target !== lastStatus && target !== '已确认',
     abnormal: NEGATIVE_ACTIONS.some((verb) => action.startsWith(verb)),
   }
+
+  // 签发动作：为本次实际签发打上稳定标识与时间，作为跨入口领取幂等键的来源。
+  if (meta.issueAction === action && target === '已确认') {
+    updated.issuanceId = String(current.issuanceId ?? newIssuanceId(String(current[meta.fields[0]] ?? `ROW-${id}`)))
+    updated.issuedAt = String(current.issuedAt ?? new Date().toISOString())
+  }
+  // 撤回：保留原签发标识（用于区分先前已归档），额外记录撤回时间。
+  if (NEGATIVE_ACTIONS.some((verb) => action.startsWith(verb))) {
+    updated.withdrawnAt = new Date().toISOString()
+  }
+
   const next = [...rows]
   next[index] = updated
   saveRows(key, next)

@@ -38,6 +38,31 @@ cd frontend
 npm run build
 ```
 
+默认构建按归档站子路径 `base=/labdesk/` 输出到 `frontend/dist`，可整体部署到归档站
+`/labdesk/` 目录；`/labdesk/report` 等深链需要静态服务器把未知路径回退到
+`/labdesk/index.html`（刷新才不会 404 或落到运营概览）。
+
+## 迁移到内网归档站 /labdesk/
+
+检测报告工作台已支持子路径部署，并保留原站根入口：
+
+- `make deploy-build`：分别构建
+  - `deploy/labdesk/`（`VITE_BASE=/labdesk/`，归档站新入口，含 `desk.html`
+    多页入口与懒加载 `profile` 分包等全部静态依赖）；
+  - `deploy/original/`（`VITE_BASE=/`，原报告入口，`/report` 继续直达检测报告）。
+- `make serve`：启动零依赖同源双挂载服务（默认 `http://127.0.0.1:8080`），
+  新入口 `http://127.0.0.1:8080/labdesk/report`，旧入口 `http://127.0.0.1:8080/report`。
+- `make verify`：用 Playwright 跑 `verify/e2e_migration.py` 的 43 项上线核对
+  （资源失败计数、刷新保持、旧入口直达、清单下载、REP-1 双入口签发/领取幂等、
+  撤回区分、实际归档接收）。
+- 生产 nginx 参考配置与完整规则见 [`deploy/README.md`](deploy/README.md) 与
+  [`deploy/nginx-labdesk.conf`](deploy/nginx-labdesk.conf)。
+
+切换期同一份 REP-1 的协同规则（单一签发状态、领取幂等、撤回后「先前已归档 /
+本次不可再领」区分、跨标签页存储同步）集中在
+`frontend/src/domain/archive-receipt.ts` 与 `frontend/src/data/receipt-store.ts`，
+界面入口为检测报告/记录归档工作台中的「报告归档接收」面板。
+
 ## 业务模块
 
 | 模块 | 目录 | 业务对象 | 主要字段 |

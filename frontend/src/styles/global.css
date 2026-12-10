@@ -253,3 +253,58 @@ h2 {
 }
 .status-legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 10px; font-size: 12px; color: var(--muted); }
 .legend-item { background: #eef2f7; border-radius: 999px; padding: 2px 10px; }
+
+/* ===== 迁移入口标识 ===== */
+.side-foot {
+  margin-top: 18px;
+  padding: 10px 9px;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  font-size: 12px;
+  color: #cfe0d6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.5;
+}
+.side-foot-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.side-foot-dot.is-new { background: #7ee2a8; box-shadow: 0 0 0 3px rgb(126 226 168 / 18%); }
+.side-foot-dot.is-legacy { background: #f0c674; box-shadow: 0 0 0 3px rgb(240 198 116 / 18%); }
+.notice-text { color: #175849; font-weight: 600; }
+.collect-link { font-weight: 600; }
+
+/* ===== 报告归档接收协同面板 ===== */
+.receipt-panel {
+  margin: 18px 0 8px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.receipt-panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.receipt-panel-head h3 { margin: 0 0 6px; font-size: 18px; color: #163e32; }
+.receipt-panel-desc { margin: 0; max-width: 760px; font-size: 13px; color: var(--muted); line-height: 1.7; }
+.receipt-message { margin: 12px 0 0; padding: 9px 12px; border-radius: 8px; font-size: 13px; line-height: 1.6; background: #f1f6f2; border: 1px solid var(--border); }
+.receipt-message.ok-text { color: #175849; background: #eaf6ee; border-color: #bfe3cb; }
+.receipt-message.error-text { color: #b42318; background: #fef3f2; border-color: #f3c2bd; }
+.receipt-table { margin-top: 12px; }
+.receipt-no { font-weight: 700; white-space: nowrap; }
+.receipt-issuance { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11px; color: var(--muted); max-width: 260px; overflow-wrap: anywhere; }
+.receipt-detail { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+.receipt-badge { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.badge-collectible { background: #fff4e0; color: #9a5b06; border: 1px solid #f0d29a; }
+.badge-already-archived { background: #e7f5ec; color: #175849; border: 1px solid #b6dfc4; }
+.badge-withdrawn-archived { background: #eef2f7; color: #344e6b; border: 1px solid #c9d6e5; }
+.badge-withdrawn-uncollected { background: #fdecea; color: #b42318; border: 1px solid #f3c2bd; }
+.badge-not-issued { background: #f1f3f5; color: #5b6770; border: 1px solid #d7dde3; }
+.receipt-table .btn { min-height: 32px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.receipt-table .btn:disabled { cursor: default; opacity: 0.9; }
+.receipt-link { font-size: 12px; color: var(--brand); text-decoration: none; white-space: nowrap; }
+.receipt-link:hover { text-decoration: underline; }
+.receipt-ledger { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 12px; }
+.receipt-ledger h4 { margin: 0 0 8px; font-size: 14px; color: #344e40; }
+.receipt-ledger-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.receipt-ledger-list li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 12px; background: #f6f9f6; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+.ledger-id { font-family: "IBM Plex Mono", ui-monospace, monospace; font-weight: 700; color: #163e32; }
+.ledger-meta { color: var(--muted); }
+.receipt-ledger-empty { margin: 0; font-size: 12px; color: var(--muted); }
+

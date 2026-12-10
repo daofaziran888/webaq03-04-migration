@@ -1,0 +1,1 @@
+const s=[["北坡",116,238],["山脊",238,351],["东谷",351,127]];function l(n){const e=document.createElement("ol");for(const[o,r,c]of s){const t=document.createElement("li");t.textContent=`${o}：${r} 至 ${c} 米`,e.append(t)}n.replaceChildren(e)}export{l as renderProfile};
